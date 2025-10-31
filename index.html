@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>较二指数分析器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: -webkit-linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            -webkit-box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 500px;
+            padding: 30px;
+            text-align: center;
+            margin-top: auto;
+            margin-bottom: auto;
+        }
+        
+        h1 {
+            color: #ff4757;
+            margin-bottom: 20px;
+            font-size: 2.2rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .description {
+            color: #57606f;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+        
+        input {
+            width: 70%;
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 50px;
+            font-size: 16px;
+            outline: none;
+            -webkit-transition: all 0.3s;
+            transition: all 0.3s;
+        }
+        
+        input:focus {
+            border-color: #5352ed;
+            -webkit-box-shadow: 0 0 10px rgba(83, 82, 237, 0.3);
+            box-shadow: 0 0 10px rgba(83, 82, 237, 0.3);
+        }
+        
+        button {
+            background: -webkit-linear-gradient(to right, #ff4757, #ff6348);
+            background: linear-gradient(to right, #ff4757, #ff6348);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            -webkit-transition: all 0.3s;
+            transition: all 0.3s;
+            -webkit-box-shadow: 0 4px 10px rgba(255, 71, 87, 0.4);
+            box-shadow: 0 4px 10px rgba(255, 71, 87, 0.4);
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            -webkit-transform: translateY(-3px);
+            transform: translateY(-3px);
+            -webkit-box-shadow: 0 6px 15px rgba(255, 71, 87, 0.5);
+            box-shadow: 0 6px 15px rgba(255, 71, 87, 0.5);
+        }
+        
+        button:active {
+            -webkit-transform: translateY(0);
+            transform: translateY(0);
+        }
+        
+        .result {
+            display: none;
+            -webkit-animation: fadeIn 1s;
+            animation: fadeIn 1s;
+            margin-top: 30px;
+        }
+        
+        @-webkit-keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #ff4757;
+            margin: 15px 0;
+        }
+        
+        .progress-bar {
+            height: 20px;
+            background-color: #f1f2f6;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: -webkit-linear-gradient(to right, #2ed573, #1e90ff);
+            background: linear-gradient(to right, #2ed573, #1e90ff);
+            border-radius: 10px;
+            width: 0%;
+            -webkit-transition: width 1.5s ease-in-out;
+            transition: width 1.5s ease-in-out;
+        }
+        
+        .comment {
+            font-style: italic;
+            margin: 15px 0;
+            color: #57606f;
+            min-height: 60px;
+            font-size: 1.1rem;
+            -webkit-transition: opacity 0.5s ease-in-out;
+            transition: opacity 0.5s ease-in-out;
+        }
+        
+        .disclaimer {
+            margin-top: 30px;
+            font-size: 0.8rem;
+            color: #747d8c;
+        }
+        
+        .fun-element {
+            margin: 20px 0;
+            font-size: 3rem;
+            -webkit-transition: transform 0.3s;
+            transition: transform 0.3s;
+        }
+        
+        .repeat-notice {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #57606f;
+            background-color: #f1f2f6;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .footer {
+            margin-top: auto;
+            padding-top: 20px;
+            color: #a0a0a0;
+            font-size: 0.9rem;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .footer a {
+            color: #a0a0a0;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        .history-section {
+            margin-top: 30px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            -webkit-box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 500px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .history-section h2 {
+            color: #5352ed;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        #searchHistoryList {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 15px;
+            max-height: 150px; /* Limit height for scroll */
+            overflow-y: auto; /* Enable scrolling */
+            border: 1px solid #eee;
+            border-radius: 10px;
+            background-color: #f9f9f9;
+        }
+
+        #searchHistoryList li {
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            color: #57606f;
+            font-size: 1rem;
+            cursor: pointer;
+            -webkit-transition: background-color 0.2s;
+            transition: background-color 0.2s;
+        }
+
+        #searchHistoryList li:last-child {
+            border-bottom: none;
+        }
+
+        #searchHistoryList li:hover {
+            background-color: #e0e0e0;
+        }
+
+        .history-section button {
+            background: -webkit-linear-gradient(to right, #ff6b6b, #ee5253);
+            background: linear-gradient(to right, #ff6b6b, #ee5253);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            -webkit-transition: all 0.3s;
+            transition: all 0.3s;
+            -webkit-box-shadow: 0 3px 8px rgba(255, 107, 107, 0.4);
+            box-shadow: 0 3px 8px rgba(255, 107, 107, 0.4);
+        }
+
+        .history-section button:hover {
+            -webkit-transform: translateY(-2px);
+            transform: translateY(-2px);
+            -webkit-box-shadow: 0 4px 10px rgba(255, 107, 107, 0.5);
+            box-shadow: 0 4px 10px rgba(255, 107, 107, 0.5);
+        }
+
+        .cookie-preference {
+            margin-top: 15px;
+            margin-bottom: 15px;
+            font-size: 1rem;
+            color: #57606f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap; /* Allow items to wrap on smaller screens */
+        }
+
+        .cookie-preference input[type="checkbox"] {
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .cookie-preference label {
+            vertical-align: middle;
+            cursor: pointer;
+        }
+
+        /* 用户协议模态框样式 */
+        .agreement-modal {
+            display: none; /* 默认隐藏 */
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.6);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .agreement-modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            text-align: left;
+            color: #333;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .agreement-modal-content h2 {
+            text-align: center;
+            color: #5352ed;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        .agreement-modal-content p {
+            margin-bottom: 15px;
+            line-height: 1.8;
+            font-size: 0.95rem;
+        }
+
+        .agreement-modal-content ul {
+            margin-bottom: 15px;
+            padding-left: 20px;
+        }
+
+        .agreement-modal-content li {
+            margin-bottom: 8px;
+            line-height: 1.6;
+            font-size: 0.9rem;
+        }
+
+        .agreement-controls {
+            text-align: center;
+            margin-top: 25px;
+        }
+
+        .agreement-controls input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+            vertical-align: middle;
+        }
+
+        .agreement-controls label {
+            vertical-align: middle;
+            font-size: 1rem;
+            cursor: pointer;
+            color: #57606f;
+        }
+
+        .agreement-controls button {
+            margin-top: 20px;
+            background: -webkit-linear-gradient(to right, #2ed573, #1e90ff);
+            background: linear-gradient(to right, #2ed573, #1e90ff);
+            color: white;
+            border: none;
+            padding: 12px 35px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            -webkit-transition: all 0.3s;
+            transition: all 0.3s;
+            -webkit-box-shadow: 0 4px 10px rgba(46, 213, 115, 0.4);
+            box-shadow: 0 4px 10px rgba(46, 213, 115, 0.4);
+        }
+
+        .agreement-controls button:hover {
+            -webkit-transform: translateY(-3px);
+            transform: translateY(-3px);
+            -webkit-box-shadow: 0 6px 15px rgba(46, 213, 115, 0.5);
+            box-shadow: 0 6px 15px rgba(46, 213, 115, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <!-- 用户协议模态框 -->
+    <div id="agreementModal" class="agreement-modal">
+        <div class="agreement-modal-content">
+            <h2>用户协议</h2>
+            <p>欢迎使用本“较二指数分析器”！在使用本工具之前，请您仔细阅读并理解以下协议条款。您使用本工具的行为将被视为您已充分理解并同意本协议的全部内容。</p>
+            <ul>
+                <li>本工具仅供娱乐目的，不具有任何科学依据或实际意义。</li>
+                <li>本工具的分析结果纯属虚构，请勿将其与现实生活中的个人或群体对号入座。</li>
+                <li>本工具不代表任何政治观点，所有内容均由算法自动生成，与开发者无关。</li>
+                <li>您在使用本工具时，应遵守所有适用的法律法规，不得利用本工具进行任何违法、侵权或有害活动。</li>
+                <li>本工具可能会使用 Cookie 来保存您的查询历史记录，以便提供更好的用户体验。您可以在设置中选择禁用 Cookie。</li>
+                <li>开发者不对因使用本工具而产生的任何直接或间接损失承担责任。</li>
+                <li>开发者保留随时修改本协议的权利，修改后的协议将在本页面公布。您继续使用本工具将被视为接受修改后的协议。</li>
+            </ul>
+            <p>如果您不同意本协议的任何条款，请立即停止使用本工具。</p>
+            <div class="agreement-controls">
+                <input type="checkbox" id="agreeCheckbox">
+                <label for="agreeCheckbox">我已阅读并同意以上用户协议</label>
+                <button id="acceptAgreementButton" disabled>同意并继续</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>较二指数分析器</h1>
+        <p class="description">输入您的名字，我们将基于高级算法分析您的"较二指数"。相同的输入总是得到相同的结果！</p>
+        
+        <div class="input-group">
+            <input type="text" id="nameInput" placeholder="请输入您的名字">
+            <button id="analyzeButton" onclick="analyze()">开始分析</button>
+        </div>
+        
+        <div class="result" id="result">
+            <div class="fun-element" id="funElement">🔍</div>
+            <h2>分析结果</h2>
+            <div class="score" id="score">0%</div>
+            <div class="progress-bar">
+                <div class="progress" id="progress"></div>
+            </div>
+            <p class="comment" id="comment">正在使用高级算法分析中...</p>
+            <div class="repeat-notice">✨ 提示：相同的名字总是得到相同的结果</div>
+        </div>
+        
+        <p class="disclaimer">免责声明：本分析器仅供娱乐，没有任何科学依据，请勿对号入座。不代表任何政治观点，全由算法自动生成</p>
+    </div>
+
+    <div class="history-section">
+        <h2>查询历史</h2>
+        <ul id="searchHistoryList">
+            <!-- History items will be inserted here by JavaScript -->
+        </ul>
+        <div class="cookie-preference">
+            <input type="checkbox" id="disableCookiesCheckbox">
+            <label for="disableCookiesCheckbox">禁用 Cookie (不保存历史记录)</label>
+        </div>
+        <button onclick="clearSearchHistory()">清空历史</button>
+    </div>
+
+    <script>
+        const API_URL = 'https://uapis.cn/api/v1/text/profanitycheck';
+
+        async function checkProfanityWithAPI(text) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                if (!response.ok) {
+                    console.error('API 请求失败，状态码:', response.status);
+                    alert('敏感词检测服务暂时不可用，请稍后再试。');
+                    return false; // 视为没有违禁词，或者根据需求处理为阻止分析
+                }
+
+                const data = await response.json();
+                return data.status === 'forbidden';
+            } catch (error) {
+                console.error('敏感词检测 API 调用出错:', error);
+                alert('敏感词检测服务连接失败，请检查网络或稍后再试。');
+                return false; // 视为没有违禁词，或者根据需求处理为阻止分析
+            }
+        }
+
+        const specialSettings = [
+            {
+                "inputContent": "奶龙",
+                "fixedScore": 100,
+                "specialDisplayContent": "补药给我味这种东西啊",
+                "popupContent": "口区，唐死我了！"
+            },
+            {
+                "inputContent": "homo",
+                "fixedScore": 114,
+                "specialDisplayContent": "逸一时，误一世",
+                "popupContent": "压力马斯内"
+            },
+            {
+                "inputContent": "Rick Astley",
+                "fixedScore": 0,
+                "specialDisplayContent": "never gonna give you up"
+            },
+        ];
+        const HISTORY_COOKIE_NAME = 'searchHistory';
+        const MAX_HISTORY_ITEMS = 5;
+        const COOKIE_PREFERENCE_KEY = 'disableCookies';
+
+        let isCookieEnabled = ! (localStorage.getItem(COOKIE_PREFERENCE_KEY) === 'true');
+
+        // Cookie 操作函数
+        function setCookie(name, value, days) {
+            if (!isCookieEnabled) return;
+            let expires = "";
+            if (days) {
+                const date = new Date();
+                date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+                expires = "; expires=" + date.toUTCString();
+            }
+            document.cookie = name + "=" + encodeURIComponent(value || "") + expires + "; path=/; SameSite=Lax";
+        }
+
+        function getCookie(name) {
+            if (!isCookieEnabled) return null;
+            const nameEQ = name + "=";
+            const ca = document.cookie.split(';');
+            for (let i = 0; i < ca.length; i++) {
+                let c = ca[i];
+                while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+                if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+            }
+            return null;
+        }
+
+        function eraseCookie(name) {
+            if (!isCookieEnabled) return;
+            document.cookie = name + '=; Max-Age=-99999999; path=/; SameSite=Lax';
+        }
+
+        // 保存查询历史到 Cookie
+        function saveSearchHistory(name) {
+            if (!isCookieEnabled) return;
+            let history = JSON.parse(getCookie(HISTORY_COOKIE_NAME) || '[]');
+            // 移除重复项，并将新项放在最前面
+            history = history.filter(item => item !== name);
+            history.unshift(name);
+            // 限制历史记录数量
+            if (history.length > MAX_HISTORY_ITEMS) {
+                history = history.slice(0, MAX_HISTORY_ITEMS);
+            }
+            setCookie(HISTORY_COOKIE_NAME, JSON.stringify(history), 30); // 保存30天
+            displaySearchHistory(); // 更新显示
+        }
+
+        // 显示查询历史
+        function displaySearchHistory() {
+            const historyList = document.getElementById('searchHistoryList');
+            historyList.innerHTML = ''; // 清空现有列表
+            if (!isCookieEnabled) {
+                historyList.innerHTML = '<li>Cookie 已禁用，不显示历史记录</li>';
+                return;
+            }
+            let history = JSON.parse(getCookie(HISTORY_COOKIE_NAME) || '[]');
+
+            if (history.length === 0) {
+                historyList.innerHTML = '<li>暂无历史记录</li>';
+                return;
+            }
+
+            history.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                li.onclick = () => {
+                    document.getElementById('nameInput').value = item;
+                    analyze();
+                };
+                historyList.appendChild(li);
+            });
+        }
+
+        // 清空查询历史
+        function clearSearchHistory() {
+            eraseCookie(HISTORY_COOKIE_NAME);
+            displaySearchHistory();
+        }
+
+        // 切换 Cookie 使用偏好
+        function toggleCookieUsage() {
+            isCookieEnabled = !document.getElementById('disableCookiesCheckbox').checked;
+            localStorage.setItem(COOKIE_PREFERENCE_KEY, !isCookieEnabled); // 保存到 localStorage
+            if (!isCookieEnabled) {
+                eraseCookie(HISTORY_COOKIE_NAME); // 如果禁用，清空历史记录
+            }
+            displaySearchHistory(); // 更新历史记录显示
+        }
+
+        // 简单哈希函数（不显示给用户）
+        function simpleHash(str) {
+            let hash = 0;
+            if (str.length === 0) return hash;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = (hash << 5) - hash + char;
+                hash |= 0; // 转换为32位整数
+            }
+            return Math.abs(hash);
+        }
+        
+        // 获取基于哈希的分数
+        function getScoreFromHash(name) {
+            const hash = simpleHash(name);
+            return hash % 101; // 返回0-100之间的值
+        }
+        
+        async function analyze() {
+            // 检查用户协议是否已同意
+            if (localStorage.getItem(AGREEMENT_ACCEPTED_KEY) !== 'true') {
+                alert('请先同意用户协议才能进行分析！');
+                return;
+            }
+
+            // 获取输入的名字
+            const name = document.getElementById('nameInput').value.trim();
+            
+            // 如果没有输入名字
+            if (!name) {
+                alert('请输入您的名字！');
+                return;
+            }
+
+            // 使用第三方API检查是否包含屏蔽词
+            const hasForbiddenWords = await checkProfanityWithAPI(name);
+            if (hasForbiddenWords) {
+                alert('您的输入包含敏感词，请重新输入！');
+                return;
+            }
+
+            saveSearchHistory(name); // 保存到历史记录
+            
+            // 显示结果区域
+            const resultElement = document.getElementById('result');
+            resultElement.style.display = 'block';
+            
+            let score = getScoreFromHash(name);
+            let specialDisplayContent = null;
+            let popupContent = null;
+
+            // 检查特殊设置
+            const matchedSetting = specialSettings.find(setting => setting.inputContent === name);
+            if (matchedSetting) {
+                if (matchedSetting.fixedScore !== undefined) {
+                    score = matchedSetting.fixedScore;
+                }
+                if (matchedSetting.specialDisplayContent) {
+                    specialDisplayContent = matchedSetting.specialDisplayContent;
+                }
+                if (matchedSetting.popupContent) {
+                    popupContent = matchedSetting.popupContent;
+                }
+            }
+            
+            // 更新进度条
+            const progressElement = document.getElementById('progress');
+            progressElement.style.width = '0%';
+            
+            // 更新分数和评语
+            const scoreElement = document.getElementById('score');
+            const commentElement = document.getElementById('comment');
+            const funElement = document.getElementById('funElement');
+            
+            scoreElement.textContent = '0%';
+            commentElement.textContent = '正在使用高级算法分析中...';
+            funElement.textContent = '🔍';
+            funElement.style.transform = 'scale(1)';
+            
+            // 添加动画效果
+            let currentScore = 0;
+            const interval = setInterval(() => {
+                scoreElement.textContent = currentScore + '%';
+                progressElement.style.width = currentScore + '%';
+                
+                // 根据分数变化表情
+                if (currentScore < 20) {
+                    funElement.textContent = '😇';
+                } else if (currentScore < 40) {
+                    funElement.textContent = '😊';
+                } else if (currentScore < 60) {
+                    funElement.textContent = '😐';
+                } else if (currentScore < 80) {
+                    funElement.textContent = '😒';
+                } else {
+                    funElement.textContent = '🤪';
+                }
+                
+                // 添加一些动画效果
+                if (currentScore % 10 === 0) {
+                    funElement.style.transform = 'scale(1.2)';
+                    setTimeout(() => {
+                        funElement.style.transform = 'scale(1)';
+                    }, 150);
+                }
+                
+                if (currentScore >= score) {
+                    clearInterval(interval);
+                    
+                    // 根据特殊设置或最终分数设置评语
+                    if (specialDisplayContent) {
+                        setTimeout(() => {
+                            if (popupContent) {
+                                alert(popupContent);
+                            }
+                            // 动画修改评语
+                            commentElement.style.opacity = 0;
+                            setTimeout(() => {
+                                commentElement.textContent = specialDisplayContent;
+                                commentElement.style.opacity = 1;
+                            }, 500); // 0.5秒后显示新评语
+                        }, 500); // 0.5秒后弹窗或直接修改评语
+                    } else if (score < 10) {
+                        commentElement.textContent = '天哪！您简直是圣人转世，较二指数几乎为零！';
+                    } else if (score < 20) {
+                        commentElement.textContent = '太优秀了！您的较二指数极低，堪称楷模！';
+                    } else if (score < 40) {
+                        commentElement.textContent = '不错哦！您的较二指数在正常范围内，继续保持！';
+                    } else if (score < 60) {
+                        commentElement.textContent = '嗯，您有着普通人的较二指数，生活需要一点乐趣！';
+                    } else if (score < 80) {
+                        commentElement.textContent = '警告！您的较二指数略高，请注意日常言行！';
+                    } else if (score < 90) {
+                        commentElement.textContent = '注意！您的较二指数较高，可能需要自我反思！';
+                    } else {
+                        commentElement.textContent = '天哪！您的较二指数爆表了！建议重新投胎！';
+                    }
+                    
+                    // 最终表情确定
+                    setTimeout(() => {
+                        if (score < 20) {
+                            funElement.textContent = '🎓';
+                        } else if (score < 40) {
+                            funElement.textContent = '👍';
+                        } else if (score < 60) {
+                            funElement.textContent = '😎';
+                        } else if (score < 80) {
+                            funElement.textContent = '🤔';
+                        } else {
+                            funElement.textContent = '💥';
+                        }
+                    }, 500);
+                }
+                currentScore++;
+            }, 30);
+        }
+        
+        // 支持按回车键触发分析
+        document.getElementById('nameInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyze();
+            }
+        });
+        
+        document.getElementById('nameInput').focus();
+
+        const AGREEMENT_ACCEPTED_KEY = 'userAgreementAccepted';
+
+        function checkAgreementStatus() {
+            const agreementAccepted = localStorage.getItem(AGREEMENT_ACCEPTED_KEY) === 'true';
+            const agreementModal = document.getElementById('agreementModal');
+            const analyzeButton = document.getElementById('analyzeButton');
+
+            if (!agreementAccepted) {
+                agreementModal.style.display = 'flex'; // 显示模态框
+                analyzeButton.disabled = true; // 禁用分析按钮
+            } else {
+                agreementModal.style.display = 'none'; // 隐藏模态框
+                analyzeButton.disabled = false; // 启用分析按钮
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // 初始化 Cookie 禁用复选框的状态
+            const disableCookiesCheckbox = document.getElementById('disableCookiesCheckbox');
+            if (disableCookiesCheckbox) {
+                disableCookiesCheckbox.checked = !isCookieEnabled;
+                disableCookiesCheckbox.addEventListener('change', toggleCookieUsage);
+            }
+            displaySearchHistory(); // 页面加载时显示历史记录
+
+            // 用户协议逻辑
+            const agreeCheckbox = document.getElementById('agreeCheckbox');
+            const acceptAgreementButton = document.getElementById('acceptAgreementButton');
+
+            if (agreeCheckbox && acceptAgreementButton) {
+                agreeCheckbox.addEventListener('change', () => {
+                    acceptAgreementButton.disabled = !agreeCheckbox.checked;
+                });
+
+                acceptAgreementButton.addEventListener('click', () => {
+                    if (agreeCheckbox.checked) {
+                        localStorage.setItem(AGREEMENT_ACCEPTED_KEY, 'true');
+                        checkAgreementStatus(); // 更新状态，隐藏模态框，启用按钮
+                    } else {
+                        alert('请先同意用户协议！');
+                    }
+                });
+            }
+
+            checkAgreementStatus(); // 页面加载时检查协议状态
+        });
+    </script>
+</body>
+</html>
